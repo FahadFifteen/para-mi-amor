@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Para mi amor 🌸</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2b1520,#050506 74%);color:#fde8ee;font-family:'Aref Ruqaa',Tahoma,system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{background:#e75480;color:#fff;border:0;border-radius:99px;padding:9px 15px;font:inherit;cursor:pointer}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#050506;font-size:19px;z-index:9}
+#card{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:rgba(0,0,0,.72);padding:16px}
+#card.on{display:grid}
+#paper{max-width:460px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;text-align:center;padding:28px 22px 22px;border-radius:20px;background:linear-gradient(160deg,#fffaf6,#ffe0e9);color:#7a2545;box-shadow:0 20px 60px #000a;border:3px solid #f7b6c8}
+#paper p{margin:.5em 0;font-size:20px;line-height:1.9;opacity:0;animation:up .9s forwards}
+#paper h2{font-size:56px;margin:.25em 0 .2em;color:#d81b60;opacity:0;animation:up 1s forwards,beat 1.4s infinite}
+#paper button{margin-top:10px;opacity:.9}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes beat{50%{transform:scale(1.12)}}
+</style>
+</head>
+<body>
+<div id="load">...جاري بناء الباقة 🌸</div>
+<div id="card"><div id="paper">
+<p style="animation-delay:.3s">يمكن غيري يهديك الورد،</p>
+<p style="animation-delay:1.6s">أنا حبيت أهديك ياه بطريقتي، وبطريقة تشبهني،<br>وتعبّر عن شيء أكبر من مجرد كلمات.</p>
+<p style="animation-delay:3.2s">صنعت لك هالباقة لأنك بالنسبة لي مختلفة عن كل الناس،<br>وتستحقين شي ما يشبه أي شي ثاني.</p>
+<p style="animation-delay:5s">يمكن ورده من أكواد،<br>لكن كل تفصيلة فيها تحمل لك شي من قلبي.</p>
+<h2 style="animation-delay:6.8s,7.8s">أحبك</h2>
+<button id="x">إغلاق</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const PINK=[0xb4476a,0xe27d9a,0xf5a9bd,0xffd0dc],PINKB=[0xa83a5e,0xd96a8a,0xee95ab,0xffbfcf],WHT=[0xf0bfcb,0xe6dde0,0xf7f2f3,0xffffff];
+const GRN=[0x2c6e2a,0x4a9a32,0x79c247,0xb9e07a],WRAP=[0xf3b9c9,0xffd8e2,0xe79cb3,0xfde9ef],RIB=[0x8fbf62,0xa9d17a,0xc4e39a,0xe0f2c0];
+const CREAM=0xfff3ee,TXT=0xb01e4f,HEART=0xd81b60;
+const W=72,H=104,D=72,OX=36,OY=40,OZ=36,G=new Uint32Array(W*H*D);
+const inb=(x,y,z)=>x>=-OX&&x<W-OX&&y>=-OY&&y<H-OY&&z>=-OZ&&z<D-OZ;
+const idx=(x,y,z)=>(x+OX)+W*((y+OY)+H*(z+OZ));
+const put=(x,y,z,c)=>{x=Math.round(x);y=Math.round(y);z=Math.round(z);if(inb(x,y,z))G[idx(x,y,z)]=c};
+let ls=1;const lr=()=>(ls=ls*16807%2147483647)/2147483647;
+let rs=[];const shuffle=()=>{rs=Array.from({length:400},Math.random)};
+const fr=v=>((v%1)+1)%1;
+const F={I:['111','010','010','010','111'],L:['100','100','100','100','111'],O:['111','101','101','101','111'],V:['101','101','101','101','010'],E:['111','100','110','100','111'],U:['101','101','101','101','111'],M:['101','111','111','101','101'],A:['010','101','111','101','101'],R:['110','101','110','101','101']};
+function text(s,ytop,z,col){
+ const adv=c=>c==' '?3:4;let w=-1;for(const c of s)w+=adv(c);
+ let x=-Math.floor(w/2);
+ for(const c of s){if(F[c])F[c].forEach((row,r)=>{for(let k=0;k<3;k++)if(row[k]=='1'){put(x+k,ytop-r,z,col);put(x+k,ytop-r,z+1,col)}});x+=adv(c)}
+}
+function basis(nx,ny,nz){
+ const a=Math.abs(ny)<.9?[0,1,0]:[1,0,0];
+ let u=[a[1]*nz-a[2]*ny,a[2]*nx-a[0]*nz,a[0]*ny-a[1]*nx];
+ const l=Math.hypot(...u);u=u.map(t=>t/l);
+ return[u,[ny*u[2]-nz*u[1],nz*u[0]-nx*u[2],nx*u[1]-ny*u[0]]];
+}
+function rose(cx,cy,cz,nx,ny,nz,R,pal){
+ const[u,v]=basis(nx,ny,nz),B=Math.ceil(R*1.15),sd=lr()*6;
+ for(let dx=-B;dx<=B;dx++)for(let dy=-B;dy<=B;dy++)for(let dz=-B;dz<=B;dz++){
+  const h=dx*nx+dy*ny+dz*nz,px=dx-h*nx,py=dy-h*ny,pz=dz-h*nz;
+  const d=Math.hypot(px,py,pz)/R,hh=h/R;
+  if(hh<-.35||d*d+((hh+.12)/.9)**2>1)continue;
+  const th=Math.atan2(px*v[0]+py*v[1]+pz*v[2],px*u[0]+py*u[1]+pz*u[2]);
+  const s=fr(d*3+th/6.2832*3+sd);
+  let i=s<.2?1:s>.78?3:2;
+  if(d<.2)i=0;else if(d<.36)i=1;else if(d>.88)i=3;
+  if(hh<-.1)i=Math.max(0,i-1);
+  put(cx+dx,cy+dy,cz+dz,pal[i]);
+ }
+}
+function leaf(cx,cy,cz,nx,ny,nz,L){
+ const[u,v]=basis(nx,ny,nz),t0=lr()*6.2832,c0=Math.cos(t0),s0=Math.sin(t0);
+ let ax=nx+(u[0]*c0+v[0]*s0)*.9,ay=ny+(u[1]*c0+v[1]*s0)*.9,az=nz+(u[2]*c0+v[2]*s0)*.9;
+ const al=Math.hypot(ax,ay,az);ax/=al;ay/=al;az/=al;
+ let sx=ny*az-nz*ay,sy=nz*ax-nx*az,sz=nx*ay-ny*ax;const sl=Math.hypot(sx,sy,sz)||1;sx/=sl;sy/=sl;sz/=sl;
+ for(let t=0;t<=L;t+=.5){const w=2.2*Math.sin(Math.PI*t/L);
+  for(let q=-w;q<=w;q+=.5){
+   const c=Math.abs(q)<.6?GRN[3]:Math.abs(q)>w*.7?GRN[0]:GRN[1+((t*2|0)&1)];
+   put(cx+ax*t+sx*q,cy+ay*t+sy*q,cz+az*t+sz*q,c);
+  }}
+}
+function build(){
+ G.fill(0);ls=11;
+ const cy=22,A=27,Bh=23,yr=14,ratio=.25;
+ const pt=(ph,a,f)=>{const sx=Math.sin(ph)*Math.cos(a),sc=Math.cos(ph),sz=Math.sin(ph)*Math.sin(a);
+  let nx=sx/A,ny=sc/Bh,nz=sz/A;const l=Math.hypot(nx,ny,nz);
+  return{x:A*f*sx,y:cy+Bh*f*sc,z:A*f*sz,nx:nx/l,ny:ny/l,nz:nz/l}};
+ for(let x=-27;x<=27;x++)for(let y=yr-6;y<=46;y++)for(let z=-27;z<=27;z++){
+  const e=(x/A)**2+((y-cy)/Bh)**2+(z/A)**2;
+  if(e<=1){const q=lr();put(x,y,z,q<.5?GRN[0]:q<.85?GRN[1]:GRN[2])}
+ }
+ for(let i=0;i<55;i++){const p=pt(Math.acos(1-2*lr()),lr()*6.2832,.93);if(p.y>=yr)leaf(p.x,p.y,p.z,p.nx,p.ny,p.nz,7+lr()*4)}
+ let fi=0;
+ for(const[f,n]of[[.88,40],[.95,52],[1,64]]){
+  for(let i=0;i<n;i++){
+   const c=1-2*(i+.5)/n,ph=Math.acos(c)+(lr()-.5)*.1,a=i*2.39996+(lr()-.5)*.15;
+   const p=pt(ph,a,f),vr=lr(),R=4.8+lr()*1.6;
+   if(p.y<yr-2)continue;
+   rose(p.x,p.y,p.z,p.nx,p.ny,p.nz,R,rs[fi++]<ratio?WHT:(vr<.5?PINK:PINKB));
+  }
+ }
+ for(let i=0;i<12;i++){const p=pt(Math.acos(1-lr()*.15),lr()*6.2832,1.06),vr=lr();
+  rose(p.x,p.y,p.z,p.nx,p.ny,p.nz,2.4,rs[fi++]<ratio?WHT:(vr<.5?PINK:PINKB))}
+ for(let i=0;i<110;i++){const p=pt(Math.acos(1-1.6*lr()),lr()*6.2832,1.12+lr()*.16),q=lr();
+  if(p.y>yr+4)put(p.x,p.y,p.z,q<.4?PINK[3]:q<.7?WHT[2]:PINK[2])}
+ // card tucked between the roses
+ for(let x=-9;x<=8;x++)for(let y=11;y<=23;y++)for(let z=24;z<=35;z++)put(x,y,z,0);
+ for(let x=-8;x<=7;x++)for(let y=12;y<=22;y++)for(let z=25;z<=26;z++)
+  put(x,y,z,(x==-8||x==7||y==12||y==22)?PINK[2]:CREAM);
+ ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,r)=>{for(let k=0;k<7;k++)if(row[k]=='1'){put(-3+k,20-r,27,HEART);put(-3+k,20-r,28,HEART)}});
+ // baby pink wrap
+ const cr=y=>2.4+(y+26)/40*21.1;
+ for(let y=-26;y<=15;y++){
+  const f=(y+26)/41;
+  for(let x=-26;x<=26;x++)for(let z=-26;z<=26;z++){
+   const th=Math.atan2(z,x),sn=Math.sin(th*8+y*.12);
+   const rad=cr(y)+1.1*sn*f,d=Math.hypot(x,z);
+   if(d<=rad&&d>rad-1.7){
+    const tri=Math.abs(fr(th*14/6.2832)-.5),band=Math.floor(y*.6+tri*4)&1;
+    put(x,y,z,d<=rad-.9?WRAP[2]:band?(sn>.5?WRAP[3]:WRAP[1]):(sn<-.4?WRAP[2]:WRAP[0]));
+   }
+  }
+ }
+ // ribbon band
+ for(let y=-17;y<=-12;y++){
+  const rr=cr(y)+1.2;
+  for(let x=-14;x<=14;x++)for(let z=-14;z<=14;z++){
+   const d=Math.hypot(x,z);
+   if(d<=rr&&d>rr-2)put(x,y,z,(y==-17||y==-12)?RIB[0]:(y==-14||y==-15)?RIB[2]:RIB[1]);
+  }
+ }
+ // bow
+ const bz=Math.round(cr(-14.5)+1.6);
+ for(const s of[-1,1]){
+  const rr=s*.3,cs=Math.cos(rr),sn=Math.sin(rr);
+  for(let t=0;t<6.2832;t+=.03){
+   const ex=6.8*Math.cos(t),ey=5*Math.sin(t);
+   const x=s*9+ex*cs-ey*sn,y=-13+ex*sn+ey*cs,c=ey>0?RIB[3]:RIB[2];
+   for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let z=0;z<2;z++)put(x+a,y+b,bz+z,c);
+  }
+  for(let k=0;k<5;k++)for(let a=0;a<3;a++)put(s*(2+k*.6)+a*s,-17-k,bz+1,RIB[1+(k%2)]);
+ }
+ for(let x=-2;x<=2;x++)for(let y=-17;y<=-12;y++)for(let z=0;z<3;z++)put(x,y,bz+z,z==2?RIB[3]:RIB[1]);
+ // hanging tag
+ for(let y=-21;y>=-22;y--)put(0,y,bz+2,CREAM);
+ for(let x=-17;x<=17;x++)for(let y=-22;y>=-39;y--){
+  put(x,y,bz+1,CREAM);
+  put(x,y,bz+2,(x==-17||x==17||y==-22||y==-39)?PINK[2]:CREAM);
+ }
+ text('I LOVE U',-25,bz+3,TXT);
+ text('MI AMOR',-32,bz+3,TXT);
+ for(let y=-31;y<=-27;y++)for(let x=-3;x<=2;x++)for(let z=-3;z<=2;z++)
+  if(Math.hypot(x+.5,z+.5)<=2.7)put(x,y,z,GRN[(x+z+y)&1?1:0]);
+}
+
+// ---- three.js ----
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,900);
+const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(rd.domElement);
+sc.add(new THREE.AmbientLight(0xffffff,.5));
+const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(50,100,80);sc.add(dl);
+const dl2=new THREE.DirectionalLight(0xffc4d4,.35);dl2.position.set(-80,20,40);sc.add(dl2);
+const g=new THREE.Group();g.position.y=-5;sc.add(g);
+const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d');
+c2.fillStyle='#7d7d7d';c2.fillRect(0,0,64,64);
+const gr=c2.createLinearGradient(0,0,64,64);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#dcdcdc');
+c2.fillStyle=gr;c2.fillRect(3,3,58,58);
+c2.fillStyle='rgba(255,255,255,.45)';c2.fillRect(3,3,58,5);c2.fillRect(3,3,5,58);
+c2.fillStyle='rgba(0,0,0,.2)';c2.fillRect(3,56,58,5);c2.fillRect(56,3,5,58);
+const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;
+const box=new THREE.BoxGeometry(1,1,1),mat=new THREE.MeshLambertMaterial({map:tex});
+const hit=new THREE.Mesh(new THREE.BoxGeometry(16,11,5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+hit.position.set(-.5,17,26.5);g.add(hit);
+let mesh;
+const hs=(x,y,z)=>(((x*73856093)^(y*19349663)^(z*83492791))&255)/255;
+function mk(){
+ build();
+ const P=[],C=[];
+ for(let z=-OZ+1;z<D-OZ-1;z++)for(let y=-OY+1;y<H-OY-1;y++)for(let x=-OX+1;x<W-OX-1;x++){
+  const c=G[idx(x,y,z)];if(!c)continue;
+  if(G[idx(x+1,y,z)]&&G[idx(x-1,y,z)]&&G[idx(x,y+1,z)]&&G[idx(x,y-1,z)]&&G[idx(x,y,z+1)]&&G[idx(x,y,z-1)])continue;
+  let k=0;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++)if(G[idx(x+a,y+b,z+e)])k++;
+  P.push(x,y,z);C.push(c,Math.min(1.05,1.12-k/27*.4)*(.97+.06*hs(x,y,z)));
+ }
+ if(mesh){g.remove(mesh);mesh.dispose()}
+ const N=P.length/3;mesh=new THREE.InstancedMesh(box,mat,N);
+ const m=new THREE.Matrix4(),col=new THREE.Color();
+ for(let i=0;i<N;i++){m.setPosition(P[i*3],P[i*3+1],P[i*3+2]);mesh.setMatrixAt(i,m);mesh.setColorAt(i,col.setHex(C[i*2]).multiplyScalar(C[i*2+1]))}
+ g.add(mesh);
+}
+let dist=165,open=false;
+function size(){const w=innerWidth,h=innerHeight;rd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();dist=w/h<.8?215:165;place()}
+function place(){cam.position.set(0,6,dist);cam.lookAt(0,0,0)}
+addEventListener('resize',size);size();
+shuffle();
+setTimeout(()=>{mk();document.getElementById('load').remove()},30);
+const $=id=>document.getElementById(id);
+const show=on=>{open=on;$('card').classList.toggle('on',on)};
+$('x').onclick=()=>show(false);
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+function tap(px,py){
+ mv.set(px/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(mv,cam);
+ const hb=ray.intersectObject(hit)[0];if(!hb)return;
+ const hm=mesh?ray.intersectObject(mesh)[0]:null;
+ if(!hm||hm.distance>=hb.distance-4)show(true);
+}
+const ptr=new Map();let pd=0,down=null;
+addEventListener('pointerdown',e=>{if(open)return;ptr.set(e.pointerId,[e.clientX,e.clientY]);down=[e.clientX,e.clientY,performance.now()]});
+addEventListener('pointerup',e=>{
+ if(ptr.size==1&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&performance.now()-down[2]<500)tap(e.clientX,e.clientY);
+ ptr.delete(e.pointerId);pd=0;down=null;
+});
+addEventListener('pointermove',e=>{
+ if(!ptr.has(e.pointerId))return;
+ const o=ptr.get(e.pointerId);
+ if(ptr.size==1){g.rotation.y+=(e.clientX-o[0])*.01;g.rotation.x=Math.max(-.5,Math.min(.8,g.rotation.x+(e.clientY-o[1])*.005))}
+ ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)dist=Math.max(60,Math.min(420,dist*pd/d));pd=d;place()}
+});
+addEventListener('wheel',e=>{if(open)return;dist=Math.max(60,Math.min(420,dist*(1+e.deltaY*.001)));place()},{passive:true});
+(function loop(){requestAnimationFrame(loop);if(!ptr.size&&!open)g.rotation.y+=.005;rd.render(sc,cam)})();
+</script>
+</body>
+</html>
+
